@@ -1,0 +1,8 @@
+flask
+pandas
+numpy
+matplotlib
+plotly
+scikit-learn
+sqlalchemy
+python-dotenv

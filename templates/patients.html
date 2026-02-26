@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Patient Records | HMS India</title>
+    <style>
+        :root { 
+            --primary: #2c3e50; --secondary: #3498db; --bg: #f4f7f6; 
+            --card-bg: #ffffff; --text: #333333; --border: #eeeeee; --success: #27ae60;
+        }
+        [data-theme="dark"] {
+            --primary: #1a1a1a; --bg: #121212; --card-bg: #1e1e1e; --text: #f0f0f0; --border: #333333;
+        }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; background: var(--bg); color: var(--text); }
+        
+        /* Sidebar */
+        .sidebar { width: 240px; height: 100vh; background: var(--primary); color: white; padding: 20px; position: fixed; }
+        .sidebar-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #34495e; padding-bottom: 10px; margin-bottom: 20px; }
+        .sidebar a { color: #bdc3c7; text-decoration: none; display: block; margin: 15px 0; }
+        .sidebar a:hover { color: var(--secondary); }
+
+        /* Content */
+        .main { margin-left: 280px; padding: 20px; width: calc(100% - 300px); }
+        .table-container { background: var(--card-bg); padding: 20px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { color: #7f8c8d; font-size: 13px; text-transform: uppercase; }
+        
+        /* Search Bar Styling */
+        .mb-4 { margin-bottom: 20px; }
+        .d-flex { display: flex; gap: 10px; }
+        .form-control { 
+            flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border); 
+            background: var(--card-bg); color: var(--text); 
+        }
+        .btn { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; text-decoration: none; display: inline-block; }
+        .btn-primary { background: var(--secondary); color: white; }
+        .btn-secondary { background: #95a5a6; color: white; }
+
+        /* Prescription Form */
+        .presc-form { display: flex; gap: 5px; align-items: center; }
+        .presc-form input, .presc-form select { padding: 6px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text); font-size: 13px; }
+        
+        .btn-presc-save { 
+            background: var(--secondary); 
+            color: white; 
+            border: none; 
+            padding: 6px 12px; 
+            border-radius: 4px; 
+            cursor: pointer; 
+            font-weight: 600;
+            font-size: 12px;
+            transition: 0.3s;
+        }
+        .btn-presc-save:hover { background: #2980b9; }
+        
+        .btn-invoice { color: var(--secondary); text-decoration: none; font-weight: bold; font-size: 13px; }
+        .btn-delete { color: #e74c3c; text-decoration: none; font-weight: bold; font-size: 13px; margin-left: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="sidebar-header">
+        <h2>HMS Admin</h2>
+        <div id="theme-toggle" style="cursor:pointer;">🌙</div>
+    </div>
+    <a href="{{ url_for('dashboard') }}">📊 Dashboard</a>
+    
+    {% if session['role'] in ['Admin', 'Doctor'] %}
+    <a href="{{ url_for('view_appointments') }}">📅 Appointments</a>
+    {% endif %}
+    
+    <a href="{{ url_for('patient_records') }}">👥 Patient Records</a>
+    
+    {% if session['role'] in ['Admin', 'Receptionist'] %}
+    <a href="{{ url_for('billing_reports') }}">💰 Billing Reports</a>
+    {% endif %}
+    
+    <hr style="border-color: #34495e; margin: 20px 0;">
+    
+    <div style="padding: 10px 15px; background: rgba(255,255,255,0.05); border-radius: 8px; margin: 0 10px;">
+        <p style="margin: 0; font-size: 11px; color: #95a5a6;">USER: <strong>{{ session['user'] }}</strong></p>
+        <span style="font-size: 12px; color: #3498db;">● {{ session['role'] }}</span>
+    </div>
+    
+    <a href="{{ url_for('logout') }}" style="color: #e74c3c; font-weight: bold; margin-top: 20px; display: block;">🚪 Logout</a>
+</div>
+
+<div class="main">
+    <h1>All Patient Records</h1>
+    
+    <div class="mb-4">
+        <form action="{{ url_for('patient_records') }}" method="GET" class="d-flex">
+            <input type="text" name="search" class="form-control" 
+                   placeholder="🔍 Search by Name or Mobile Number..." 
+                   value="{{ search_query or '' }}">
+            <button type="submit" class="btn btn-primary">Search</button>
+            {% if search_query %}
+                <a href="{{ url_for('patient_records') }}" class="btn btn-secondary">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="table-container">
+        <table id="patientTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Mobile</th>
+                    <th>Diagnosis</th>
+                    <th>Admission Date</th>
+                    <th>Add Prescription</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in patients %}
+                <tr>
+                    <td>#{{ p.patient_id }}</td>
+                    <td><strong>{{ p.name }}</strong></td>
+                    <td>{{ p.mobile if p.mobile else 'N/A' }}</td>
+                    <td>{{ p.diagnosis }}</td>
+                    <td>{{ p.admission_date }}</td>
+                    
+                    <td>
+                        {% if session['role'] in ['Admin', 'Doctor'] %}
+                        <form action="/add_prescription/{{ p.patient_id }}" method="POST" class="presc-form">
+                            <input type="text" name="medication" placeholder="Medication" required style="width: 100px;">
+                            <input type="text" name="dosage" placeholder="Dose" style="width: 60px;">
+                            <select name="frequency">
+                                <option value="1-0-1">2/Day</option>
+                                <option value="1-1-1">3/Day</option>
+                                <option value="0-0-1">Night</option>
+                            </select>
+                            <button type="submit" class="btn-presc-save">Save</button>
+                        </form>
+                        {% else %}
+                        <span style="color: #95a5a6; font-size: 12px;">🔒 Medical Use Only</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <a href="{{ url_for('download_invoice', patient_id=p.patient_id) }}" class="btn-invoice">📥 Invoice</a>
+                            
+                            {# UPDATED LINK: Allows Admin, Doctor, and Receptionist to see the button #}
+                            {% if session['role'] in ['Admin', 'Doctor', 'Receptionist'] %}
+                            <a href="{{ url_for('delete_patient', patient_id=p.patient_id) }}" 
+                               class="btn-delete" onclick="return confirm('Are you sure you want to delete this patient record? This cannot be undone.')">🗑️ Delete</a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" style="text-align: center; padding: 30px; color: #95a5a6;">
+                        No patients found matching "{{ search_query }}".
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    if (localStorage.getItem("theme") === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+    }
+</script>
+</body>
+</html>
