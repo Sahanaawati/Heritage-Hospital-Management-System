@@ -1,4 +1,5 @@
 Heritage Hospital Management System (HMS) 🏥
+
 A full-stack, data-driven Healthcare Management platform that leverages Machine Learning to optimize patient intake and prioritize clinical care.
 
 🌟 Key Features
@@ -25,19 +26,19 @@ Frontend: Jinja2 Templates, HTML5, CSS3 (Modern Responsive UI)
 
 📁 Project Structure
 Heritage-Hospital-Management-System/
-├── database/               # SQLite database storage (hospital.db)
-├── data/                   # Raw and processed patient record CSVs
-├── templates/              # Jinja2 HTML templates (The Frontend)
-│   ├── dashboard.html      # Main analytics view
-│   ├── triage.html         # AI symptom input form
-│   └── triage_queue.html   # Live priority list
-├── web_app/                # Core Application Logic
-│   ├── app.py              # Flask Server Entry Point
-│   ├── routes.py           # User & Patient management
-│   └── triage_routes.py    # AI Inference & ML Logic
-├── triage_pipeline.pkl     # Pre-trained Machine Learning Model
-├── requirements.txt        # Project dependencies
-└── README.md               # Project documentation
+├── database/               
+├── data/                   
+├── templates/              
+│   ├── dashboard.html     
+│   ├── triage.html         
+│   └── triage_queue.html   
+├── web_app/                
+│   ├── app.py              
+│   ├── routes.py           
+│   └── triage_routes.py    
+├── triage_pipeline.pkl     
+├── requirements.txt        
+└── README.md               
 
 🚀 Installation & Setup
 Clone the Repository:
