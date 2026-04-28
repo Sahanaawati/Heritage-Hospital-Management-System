@@ -140,31 +140,34 @@
     </div>
 </div>
     <div class="sidebar">
-        <div class="sidebar-header">
-            <h2>HERITAGE CORE</h2>
-            <div id="theme-toggle">🌙</div>
-        </div>
-
-        <a href="{{ url_for('dashboard') }}">📊 Dashboard</a>
-
-        {% if session['role'] in ['Admin', 'Doctor', 'Receptionist'] %}
-            <a href="{{ url_for('view_appointments') }}">📅 Appointments</a>
-            <a href="{{ url_for('patient_records') }}">👥 Patient Records</a>
-        {% endif %}
-
-        {% if session['role'] in ['Admin', 'Receptionist', 'Doctor'] %}
-            <a href="{{ url_for('billing_reports') }}">💰 Billing Reports</a>
-        {% endif %}
-
-        <hr style="border-color: #34495e; margin: 20px 0;">
-        
-        <div style="padding: 10px 15px; background: rgba(255,255,255,0.05); border-radius: 8px; margin: 0 10px;">
-            <p style="margin: 0; font-size: 11px; color: #95a5a6;">USER: <strong>{{ session['user'] }}</strong></p>
-            <span style="font-size: 12px; color: var(--secondary);">● {{ session['role'] }}</span>
-        </div>
-
-        <a href="{{ url_for('logout') }}" style="color: #e74c3c; font-weight: bold; margin-top: 20px; display: block;">🚪 Logout</a>
+    <div class="sidebar-header">
+        <h2>HERITAGE CORE</h2>
+        <div id="theme-toggle">🌙</div>
     </div>
+
+    <a href="{{ url_for('dashboard') }}">📊 Dashboard</a>
+
+    {% if session['role'] in ['Admin', 'Doctor', 'Receptionist'] %}
+        <a href="{{ url_for('view_appointments') }}">📅 Appointments</a>
+        <a href="{{ url_for('patient_records') }}">👥 Patient Records</a>
+        
+        <a href="{{ url_for('triage.triage_form') }}">🩺 AI Triage</a>
+        <a href="{{ url_for('triage.triage_queue') }}">📋 Triage Queue</a>
+    {% endif %}
+
+    {% if session['role'] in ['Admin', 'Receptionist', 'Doctor'] %}
+        <a href="{{ url_for('billing_reports') }}">💰 Billing Reports</a>
+    {% endif %}
+
+    <hr style="border-color: #34495e; margin: 20px 0;">
+    
+    <div style="padding: 10px 15px; background: rgba(255,255,255,0.05); border-radius: 8px; margin: 0 10px;">
+        <p style="margin: 0; font-size: 11px; color: #95a5a6;">USER: <strong>{{ session['user'] }}</strong></p>
+        <span style="font-size: 12px; color: var(--secondary);">● {{ session['role'] }}</span>
+    </div>
+
+    <a href="{{ url_for('logout') }}" style="color: #e74c3c; font-weight: bold; margin-top: 20px; display: block;">🚪 Logout</a>
+</div>
 
     <div class="main">
         {% with messages = get_flashed_messages(with_categories=true) %}

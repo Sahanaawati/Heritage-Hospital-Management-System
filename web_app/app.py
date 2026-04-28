@@ -17,6 +17,9 @@ app = Flask(__name__,
 
 app.secret_key = 'hospital_secret_key'
 
+from triage_routes import triage_bp
+app.register_blueprint(triage_bp)
+
 # Path setup
 DB_PATH = os.path.join(BASE_DIR, '../database/hospital.db')
 INR_RATE = 83.0
@@ -220,31 +223,46 @@ def patient_records():
 
 @app.route('/billing')
 def billing_reports():
-    if not is_logged_in(): 
+    # 🔐 Login check
+    if not is_logged_in():
         return redirect(url_for('login'))
-    
-    # ALLOW DOCTOR: We ensure 'Doctor' is in the allowed list
+
+    # 🔐 Role-based access
     allowed_roles = ['Admin', 'Receptionist', 'Doctor']
-    
     if session.get('role') not in allowed_roles:
         flash("Access Denied: You do not have permission to view billing reports.", "danger")
         return redirect(url_for('dashboard'))
-        
+
+    # 📊 Fetch data
     raw_data = get_db_data()
+
     clean_patients = []
     total_usd = 0.0
-    
+
     for p in raw_data:
         patient = dict(p)
-        val = patient.get('billing_amount')
-        safe_val = float(val) if val and str(val).strip() != "" else 0.0
-        patient['billing_amount'] = safe_val
-        total_usd += safe_val
-        clean_patients.append(patient)
-        
-    total_inr = total_usd * INR_RATE
-    return render_template('billing.html', patients=clean_patients, total=float(total_inr), rate=INR_RATE)
 
+        # ✅ Safe billing conversion
+        try:
+            amount = float(patient.get('billing_amount') or 0)
+        except ValueError:
+            amount = 0.0
+
+        patient['billing_amount'] = amount
+        total_usd += amount
+
+        clean_patients.append(patient)
+
+    # 💱 Convert USD → INR
+    total_inr = round(total_usd * INR_RATE, 2)
+
+    return render_template(
+        'billing.html',
+        patients=clean_patients,
+        total=total_inr,
+        rate=INR_RATE
+    )
+    
 @app.route('/add_patient', methods=['POST'])
 def add_patient():
     if not is_logged_in(): return redirect(url_for('login'))

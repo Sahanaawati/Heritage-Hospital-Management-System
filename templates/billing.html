@@ -77,7 +77,7 @@
         
         <a href="{{ url_for('patient_records') }}">👥 Patient Records</a>
         
-        {% if session['role'] in ['Admin', 'Receptionist'] %}
+        {% if session['role'] in ['Admin', 'Receptionist', 'Doctor'] %}
         <a href="{{ url_for('billing_reports') }}">💰 Billing Reports</a>
         {% endif %}
         
@@ -94,7 +94,7 @@
     <div class="main">
         <h1>Billing & Financial Reports</h1>
 
-        {% if session['role'] in ['Admin', 'Receptionist'] %}
+        {% if session['role'] in ['Admin', 'Receptionist', 'Doctor'] %}
         
             <div class="summary-card">
                 <h2>Total Hospital Revenue (INR)</h2>
@@ -158,7 +158,7 @@
                 <a href="{{ url_for('dashboard') }}" class="btn-back">Go Back to Dashboard</a>
             </div>
         {% endif %}
-        </div>
+    </div>
 
     <script>
         if (localStorage.getItem("theme") === "dark") {

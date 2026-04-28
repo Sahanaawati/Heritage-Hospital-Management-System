@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Symptom Triage | HMS India</title>
+    <style>
+        :root {
+            --primary: #2c3e50; --secondary: #3498db; --bg: #f4f7f6;
+            --card-bg: #ffffff; --text: #333333; --border: #eeeeee;
+            --success: #27ae60; --danger: #e74c3c;
+        }
+        [data-theme="dark"] {
+            --primary: #1a1a1a; --bg: #121212; --card-bg: #1e1e1e;
+            --text: #f0f0f0; --border: #333333;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; background: var(--bg); color: var(--text); }
+
+        .sidebar { width: 240px; min-height: 100vh; background: var(--primary); color: white; padding: 20px; position: fixed; }
+        .sidebar h2 { margin: 0 0 8px; font-size: 20px; }
+        .sidebar small { color: #7f8c8d; font-size: 11px; }
+        .sidebar a { color: #bdc3c7; text-decoration: none; display: block; margin: 15px 0; font-size: 15px; transition: 0.2s; }
+        .sidebar a:hover { color: var(--secondary); padding-left: 4px; }
+        .sidebar hr { border-color: #34495e; margin: 15px 0; }
+
+        .main { margin-left: 260px; padding: 32px; width: calc(100% - 260px); }
+        .page-header { margin-bottom: 28px; }
+        .page-header h1 { margin: 0 0 4px; font-size: 24px; }
+        .page-header p { margin: 0; color: #7f8c8d; font-size: 14px; }
+
+        .card { background: var(--card-bg); border-radius: 14px; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .card-body { padding: 28px; }
+
+        .triage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        @media (max-width: 860px) { .triage-grid { grid-template-columns: 1fr; } }
+
+        .field { margin-bottom: 18px; }
+        .field label { display: block; font-weight: 600; font-size: 13px; color: #7f8c8d; margin-bottom: 7px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .field input, .field select, .field textarea { width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 9px; font-size: 14px; background: var(--bg); color: var(--text); transition: border-color 0.2s; font-family: inherit; }
+        .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--secondary); }
+        .field textarea { resize: vertical; min-height: 110px; line-height: 1.6; }
+
+        .chip-label { font-weight: 600; font-size: 13px; color: #7f8c8d; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; display: block; }
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+        .chip { padding: 6px 14px; border-radius: 20px; font-size: 13px; border: 1.5px solid var(--border); cursor: pointer; background: var(--card-bg); color: var(--text); transition: all 0.15s; user-select: none; }
+        .chip:hover { border-color: var(--secondary); color: var(--secondary); }
+        .chip.selected { background: var(--secondary); color: white; border-color: var(--secondary); }
+
+        .btn-analyze { width: 100%; padding: 14px; border: none; border-radius: 10px; background: var(--secondary); color: white; font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.2s; margin-top: 4px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-analyze:hover { background: #2471a3; transform: translateY(-1px); }
+        .btn-analyze:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+        #result-panel { display: none; }
+        .result-card { border-radius: 14px; padding: 24px; border: 2px solid; position: relative; overflow: hidden; }
+        .result-card::before { content: attr(data-icon); position: absolute; right: 20px; top: 16px; font-size: 40px; opacity: 0.15; font-weight: 900; }
+        .severity-number { font-size: 52px; font-weight: 900; line-height: 1; }
+        .severity-label { font-size: 22px; font-weight: 700; margin-top: 4px; }
+        .severity-wait { font-size: 13px; margin-top: 6px; opacity: 0.75; }
+        .result-action { margin-top: 16px; padding: 12px 16px; border-radius: 9px; background: rgba(255,255,255,0.5); font-size: 14px; font-weight: 600; }
+        .dept-pill { display: inline-block; margin-top: 12px; padding: 5px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,0.6); }
+        .confidence-bar { margin-top: 14px; }
+        .confidence-bar .bar-label { font-size: 12px; opacity: 0.7; margin-bottom: 4px; }
+        .bar-track { height: 6px; border-radius: 3px; background: rgba(0,0,0,0.12); }
+        .bar-fill { height: 6px; border-radius: 3px; background: currentColor; transition: width 0.5s ease; }
+
+        #submit-section { display: none; margin-top: 20px; }
+        .btn-submit { width: 100%; padding: 13px; border: none; border-radius: 10px; background: var(--success); color: white; font-size: 15px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .btn-submit:hover { background: #1e8449; }
+
+        .legend { margin-top: 24px; }
+        .legend-title { font-size: 13px; font-weight: 600; color: #7f8c8d; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+        .legend-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+        .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+        .legend-wait { margin-left: auto; color: #7f8c8d; font-size: 12px; }
+
+        .flash { padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid; font-size: 14px; font-weight: 500; }
+        .flash-success { background: #d4edda; color: #155724; border-color: #28a745; }
+        .flash-warning { background: #fff3cd; color: #856404; border-color: #ffc107; }
+
+        .spinner { width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.4); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        #placeholder-panel { height: 300px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div style="border-bottom:1px solid #34495e; padding-bottom:12px; margin-bottom:20px;">
+        <h2>🏥 HMS India</h2>
+        <small>{{ session.get('user') }} · {{ session.get('role') }}</small>
+    </div>
+    <a href="/dashboard">📊 Dashboard</a>
+    <a href="/patients">🧑‍⚕️ Patients</a>
+    <a href="/appointments">📅 Appointments</a>
+    <a href="/billing">💰 Billing</a>
+    <a href="/triage" style="color:#3498db; font-weight:700;">🩺 AI Triage</a>
+    <a href="/triage/queue">📋 Triage Queue</a>
+    <hr>
+    <a href="/logout">🚪 Logout</a>
+</div>
+
+<div class="main">
+    <div class="page-header">
+        <h1>🩺 AI Symptom Triage</h1>
+        <p>Enter patient symptoms to get an instant severity score and department routing.</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="triage-grid">
+
+        <!-- LEFT: Input -->
+        <div>
+            <div class="card">
+                <div class="card-body">
+                    <div class="field">
+                        <label>Patient Name</label>
+                        <input type="text" id="patient_name" placeholder="Full name" />
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+                        <div class="field">
+                            <label>Age</label>
+                            <input type="number" id="age" min="0" max="120" placeholder="Years" />
+                        </div>
+                        <div class="field">
+                            <label>Gender</label>
+                            <select id="gender">
+                                <option value="">Select</option>
+                                <option>Male</option>
+                                <option>Female</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <span class="chip-label">Quick symptom chips</span>
+                    <div class="chips">
+                        <span class="chip" onclick="toggleChip(this)">Chest pain</span>
+                        <span class="chip" onclick="toggleChip(this)">Fever</span>
+                        <span class="chip" onclick="toggleChip(this)">Headache</span>
+                        <span class="chip" onclick="toggleChip(this)">Vomiting</span>
+                        <span class="chip" onclick="toggleChip(this)">Shortness of breath</span>
+                        <span class="chip" onclick="toggleChip(this)">Abdominal pain</span>
+                        <span class="chip" onclick="toggleChip(this)">Dizziness</span>
+                        <span class="chip" onclick="toggleChip(this)">Bleeding</span>
+                        <span class="chip" onclick="toggleChip(this)">Skin rash</span>
+                        <span class="chip" onclick="toggleChip(this)">Back pain</span>
+                        <span class="chip" onclick="toggleChip(this)">Cough</span>
+                        <span class="chip" onclick="toggleChip(this)">Unconscious</span>
+                    </div>
+
+                    <div class="field">
+                        <label>Describe symptoms in detail</label>
+                        <textarea id="symptoms" placeholder="e.g. severe chest pain radiating to left arm, sweating, nausea since 30 minutes..."></textarea>
+                    </div>
+
+                    <button class="btn-analyze" onclick="analyze()" id="analyze-btn">
+                        <span id="btn-text">⚡ Analyze Severity</span>
+                        <span id="btn-spinner" class="spinner" style="display:none;"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="card" style="margin-top:16px;">
+                <div class="card-body">
+                    <div class="legend-title">Severity scale reference</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#27ae60;"></div><span><strong>1 – Routine</strong>: Minor, non-urgent</span><span class="legend-wait">1–7 days</span></div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#2980b9;"></div><span><strong>2 – Low</strong>: Needs attention soon</span><span class="legend-wait">48 hours</span></div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#f39c12;"></div><span><strong>3 – Moderate</strong>: See doctor today</span><span class="legend-wait">Few hours</span></div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#e67e22;"></div><span><strong>4 – High</strong>: Urgent care needed</span><span class="legend-wait">30 minutes</span></div>
+                    <div class="legend-item" style="border:none;"><div class="legend-dot" style="background:#c0392b;"></div><span><strong>5 – Critical</strong>: Emergency</span><span class="legend-wait">Immediate</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Result -->
+        <div>
+            <div id="result-panel">
+                <div class="result-card" id="result-card" data-icon="">
+                    <div class="severity-number" id="r-number">—</div>
+                    <div class="severity-label"  id="r-label"></div>
+                    <div class="severity-wait"   id="r-wait"></div>
+                    <div class="result-action"   id="r-action"></div>
+                    <div class="dept-pill"        id="r-dept"></div>
+                    <div class="confidence-bar" id="conf-bar" style="display:none;">
+                        <div class="bar-label">Model confidence</div>
+                        <div class="bar-track"><div class="bar-fill" id="bar-fill" style="width:0%"></div></div>
+                    </div>
+                </div>
+
+                <form action="/triage/submit" method="POST" id="save-form">
+                    <input type="hidden" name="patient_name" id="h-name">
+                    <input type="hidden" name="age"          id="h-age">
+                    <input type="hidden" name="gender"       id="h-gender">
+                    <input type="hidden" name="symptoms"     id="h-symptoms">
+                    <input type="hidden" name="severity"     id="h-severity">
+                    <input type="hidden" name="department"   id="h-dept">
+                    <div id="submit-section">
+                        <button type="submit" class="btn-submit">✅ Save to Triage Queue</button>
+                        <p style="font-size:12px; color:#7f8c8d; margin-top:8px; text-align:center;">This will add the patient to the live triage queue for staff review.</p>
+                    </div>
+                </form>
+            </div>
+
+            <div id="placeholder-panel" class="card">
+                <div style="font-size:48px; opacity:0.15;">🩺</div>
+                <p style="color:#7f8c8d; font-size:14px; text-align:center;">Enter symptoms and click<br><strong>Analyze Severity</strong> to see results</p>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+function toggleChip(el) {
+    el.classList.toggle('selected');
+    const ta   = document.getElementById('symptoms');
+    const text = el.textContent.trim();
+    if (el.classList.contains('selected')) {
+        ta.value = ta.value ? ta.value + ', ' + text : text;
+    } else {
+        ta.value = ta.value.split(', ').filter(t => t !== text).join(', ');
+    }
+}
+
+async function analyze() {
+    const symptoms = document.getElementById('symptoms').value.trim();
+    if (!symptoms) { alert('Please describe the symptoms first.'); return; }
+
+    const btn     = document.getElementById('analyze-btn');
+    const btnText = document.getElementById('btn-text');
+    const spinner = document.getElementById('btn-spinner');
+    btn.disabled = true;
+    btnText.style.display = 'none';
+    spinner.style.display = 'inline-block';
+
+    try {
+        const res  = await fetch('/triage/predict', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ symptoms })
+        });
+        const data = await res.json();
+        if (data.error) { alert(data.error); return; }
+        renderResult(data, symptoms);
+    } catch(e) {
+        alert('Server error. Please try again.');
+    } finally {
+        btn.disabled = false;
+        btnText.style.display = 'inline';
+        spinner.style.display = 'none';
+    }
+}
+
+function renderResult(data, symptoms) {
+    const card = document.getElementById('result-card');
+    card.style.background  = data.bg;
+    card.style.borderColor = data.color;
+    card.style.color       = data.color;
+    card.setAttribute('data-icon', data.icon);
+
+    document.getElementById('r-number').textContent = data.severity;
+    document.getElementById('r-label').textContent  = 'Severity ' + data.severity + ' — ' + data.label;
+    document.getElementById('r-wait').textContent   = '⏱ ' + data.wait;
+    document.getElementById('r-action').textContent = data.action;
+    document.getElementById('r-dept').textContent   = '🏥 Suggested: ' + data.department;
+
+    if (data.confidence !== null && data.confidence !== undefined) {
+        document.getElementById('conf-bar').style.display = 'block';
+        document.getElementById('bar-fill').style.width   = data.confidence + '%';
+    }
+
+    document.getElementById('h-name').value     = document.getElementById('patient_name').value;
+    document.getElementById('h-age').value      = document.getElementById('age').value;
+    document.getElementById('h-gender').value   = document.getElementById('gender').value;
+    document.getElementById('h-symptoms').value = symptoms;
+    document.getElementById('h-severity').value = data.severity;
+    document.getElementById('h-dept').value     = data.department;
+
+    document.getElementById('placeholder-panel').style.display = 'none';
+    document.getElementById('result-panel').style.display      = 'block';
+    document.getElementById('submit-section').style.display    = 'block';
+
+    card.style.opacity   = '0';
+    card.style.transform = 'translateY(10px)';
+    card.style.transition = 'all 0.3s ease';
+    setTimeout(() => { card.style.opacity = '1'; card.style.transform = 'translateY(0)'; }, 10);
+}
+</script>
+</body>
+</html>
